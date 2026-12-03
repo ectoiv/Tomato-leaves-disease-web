@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Thử nhận diện bệnh trên lá cà chua từ ảnh bằng mô hình YOLOv8. Ảnh được xử lý ngay trong trình duyệt." />
+    <meta name="theme-color" content="#f7f9f3" />
+    <link rel="icon" type="image/png" href="/src/assets/favicon.png" />
+    <title>Lá Lành — Nhận diện bệnh lá cà chua</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#nhan-dien">Đến phần nhận diện</a>
+    <header class="site-header" id="dau-trang">
+      <div class="shell header-inner">
+        <a class="wordmark" href="#dau-trang" aria-label="Lá Lành, đầu trang">
+          <span class="brand-icon" data-icon="sprout"></span>
+          Lá Lành
+        </a>
+        <nav class="nav" aria-label="Điều hướng chính">
+          <a class="nav-link" href="#nhan-dien">Nhận diện</a>
+          <a class="nav-link" href="#mo-hinh">Về mô hình</a>
+          <a class="github-link" href="https://github.com/ectoiv/Tomato-leaves-disease-web">
+            <span data-icon="code-xml"></span> GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="eyebrow">Dự án thị giác máy tính</p>
+          <h1 id="hero-heading">Nhận diện bệnh <em>lá cà chua</em></h1>
+          <p class="hero-description">Chọn một ảnh lá cà chua để xem dự đoán của mô hình, từ lá khỏe đến các bệnh và dấu hiệu sâu hại.</p>
+          <a class="button button-primary hero-button" href="#nhan-dien">
+            <span data-icon="scan-line"></span> Bắt đầu nhận diện
+          </a>
+        </div>
+        <figure class="hero-figure">
+          <img src="/src/assets/tomato-leaves.webp" alt="Những chiếc lá cà chua xanh có mép răng cưa" width="1200" height="800" fetchpriority="high" />
+          <figcaption>Ảnh minh họa</figcaption>
+        </figure>
+      </section>
+
+      <section class="workspace" id="nhan-dien" aria-labelledby="workspace-heading">
+        <div class="section-heading">
+          <h2 id="workspace-heading">Thử nhận diện</h2>
+          <p class="privacy"><span data-icon="lock-keyhole"></span> Ảnh chỉ được xử lý trên thiết bị của bạn</p>
+        </div>
+
+        <noscript><p class="alert">Hãy bật JavaScript để nhận diện ảnh trong trình duyệt.</p></noscript>
+
+        <div class="workspace-grid">
+          <form class="panel upload-panel" id="image-form" novalidate>
+            <h3>Ảnh lá cà chua</h3>
+            <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden />
+            <div class="upload-zone" id="upload-zone">
+              <div class="upload-prompt" id="upload-prompt">
+                <span class="upload-icon" data-icon="image-up"></span>
+                <button class="choose-button" id="choose-image" type="button" aria-describedby="file-hint">Chọn ảnh</button>
+                <p>Kéo thả ảnh vào đây</p>
+                <p class="file-hint" id="file-hint">JPG, PNG hoặc WebP · Tối đa 10 MB</p>
+              </div>
+              <img class="image-preview" id="image-preview" alt="Ảnh lá cà chua đã chọn" hidden />
+            </div>
+
+            <div class="selection" id="selection" hidden>
+              <span class="file-name" id="file-name"></span>
+              <button class="text-button" id="change-image" type="button">Đổi ảnh</button>
+              <button class="icon-button" id="remove-image" type="button" aria-label="Xóa ảnh đã chọn" title="Xóa ảnh">
+                <span data-icon="x"></span>
+              </button>
+            </div>
+            <p class="alert upload-error" id="upload-error" role="alert" hidden></p>
+            <p id="selection-status" class="visually-hidden" aria-live="polite"></p>
+
+            <div class="sample-strip" aria-label="Ảnh mẫu">
+              <span class="samples-label">Thử ảnh mẫu</span>
+              <div class="sample-list">
+                <button class="sample-button" type="button" data-file="healthy.jpg">
+                  <img src="/src/assets/samples/healthy.jpg" alt="" width="32" height="32" /> Lá khỏe
+                </button>
+                <button class="sample-button" type="button" data-file="early-blight.jpg">
+                  <img src="/src/assets/samples/early-blight.jpg" alt="" width="32" height="32" /> Cháy lá sớm
+                </button>
+                <button class="sample-button" type="button" data-file="leaf-curl.jpg">
+                  <img src="/src/assets/samples/leaf-curl.jpg" alt="" width="32" height="32" /> Xoăn vàng lá
+                </button>
+              </div>
+            </div>
+
+            <button class="button button-primary submit-button" id="predict-button" type="submit" disabled>
+              <span data-icon="scan-line"></span><span id="predict-label">Nhận diện ảnh</span>
+            </button>
+          </form>
+
+          <section class="panel result-card" aria-labelledby="result-heading">
+            <h3 id="result-heading">Kết quả dự đoán</h3>
+            <div class="result-region" aria-live="polite" aria-atomic="true">
+              <div class="result-empty" id="result-empty">
+                <span class="result-icon" data-icon="leaf"></span>
+                <p class="result-message">Chưa có kết quả</p>
+                <p>Chọn ảnh rồi nhấn <strong>Nhận diện ảnh</strong>.</p>
+              </div>
+              <div class="result-working" id="result-working" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <p class="result-message" id="working-title"></p>
+                <p id="working-text"></p>
+              </div>
+              <div class="result-error" id="result-error" hidden>
+                <span class="result-icon" data-icon="circle-alert"></span>
+                <p class="result-message" id="error-title"></p>
+                <p id="error-text"></p>
+              </div>
+              <div class="prediction" id="prediction" hidden>
+                <p class="prediction-status"><span data-icon="leaf"></span><span id="prediction-status"></span></p>
+                <h4 id="disease-name"></h4>
+                <p id="disease-original" class="disease-original"></p>
+                <div class="confidence">
+                  <div class="confidence-header">
+                    <label for="confidence-meter">Độ tin cậy của mô hình</label>
+                    <strong id="confidence-value"></strong>
+                  </div>
+                  <progress id="confidence-meter" max="1" value="0"></progress>
+                </div>
+              </div>
+            </div>
+            <p class="result-tip"><span data-icon="info"></span> Ảnh rõ nét và lấy một lá làm chủ thể sẽ dễ phân tích hơn.</p>
+          </section>
+        </div>
+      </section>
+
+      <section class="about" id="mo-hinh" aria-labelledby="about-heading">
+        <div>
+          <h2 id="about-heading">Về mô hình</h2>
+          <p>Mô hình YOLOv8m phân loại lá cà chua thành 10 nhóm đã học. Bản demo chạy bằng ONNX Runtime trên trình duyệt. Kết quả chỉ có tính tham khảo.</p>
+        </div>
+        <details class="classes">
+          <summary>10 nhóm mô hình nhận diện <span data-icon="chevron-down"></span></summary>
+          <ul id="class-list"></ul>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <span class="footer-brand"><span data-icon="sprout"></span> Lá Lành</span>
+        <div class="footer-links">
+          <a href="https://github.com/ectoiv/Tomato-leaves-disease">Dự án mô hình</a>
+          <a href="https://huggingface.co/datasets/mohanty/PlantVillage">Ảnh mẫu PlantVillage</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
