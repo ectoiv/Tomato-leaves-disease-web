@@ -13,10 +13,14 @@ import leafIcon from 'lucide-static/icons/leaf.svg?raw';
 import lockIcon from 'lucide-static/icons/lock-keyhole.svg?raw';
 import scanIcon from 'lucide-static/icons/scan-line.svg?raw';
 import sproutIcon from 'lucide-static/icons/sprout.svg?raw';
+import switchCameraIcon from 'lucide-static/icons/switch-camera.svg?raw';
+import videoIcon from 'lucide-static/icons/video.svg?raw';
 import removeIcon from 'lucide-static/icons/x.svg?raw';
 import earlyBlightSample from './assets/samples/early-blight.jpg';
 import healthySample from './assets/samples/healthy.jpg';
 import leafCurlSample from './assets/samples/leaf-curl.jpg';
+import { mountCamera } from './camera.js';
+import { predictImage } from './model.js';
 import './styles.css';
 
 const icons = {
@@ -29,6 +33,8 @@ const icons = {
   'lock-keyhole': lockIcon,
   'scan-line': scanIcon,
   sprout: sproutIcon,
+  'switch-camera': switchCameraIcon,
+  video: videoIcon,
   x: removeIcon,
 };
 
@@ -57,6 +63,10 @@ const sampleUrls = {
 };
 
 const byId = (id) => document.getElementById(id);
+const workspace = byId('nhan-dien');
+const uploadSource = byId('upload-source');
+const cameraSource = byId('camera-source');
+const cameraPanel = byId('camera-panel');
 const form = byId('image-form');
 const input = byId('image-input');
 const zone = byId('upload-zone');
@@ -68,7 +78,8 @@ const uploadError = byId('upload-error');
 const selectionStatus = byId('selection-status');
 const predict = byId('predict-button');
 const sampleButtons = [...document.querySelectorAll('.sample-button')];
-const modelDirectory = new URL('model/', document.baseURI).href;
+const resultRegion = document.querySelector('.result-region');
+const cameraAnnouncement = byId('camera-announcement');
 const formatConfidence = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
 const resultViews = {
   empty: byId('result-empty'),
@@ -86,15 +97,10 @@ for (const [name] of labels.values()) {
 let selection = null;
 let selecting = false;
 let predicting = false;
-let worker = null;
+let sourceMode = 'upload';
+let sourceRevision = 0;
 
 class ImageError extends Error {}
-class ModelError extends Error {
-  constructor(stage) {
-    super(`Model failed during ${stage}`);
-    this.stage = stage;
-  }
-}
 
 function syncControls() {
   const busy = selecting || predicting;
@@ -105,6 +111,11 @@ function syncControls() {
 
 function showView(view) {
   for (const [name, element] of Object.entries(resultViews)) element.hidden = name !== view;
+}
+
+function resetResult() {
+  cameraAnnouncement.textContent = '';
+  showView('empty');
 }
 
 function showUploadError(message = '') {
@@ -128,7 +139,7 @@ function showSelection(next) {
   }
   byId('file-name').textContent = selection?.file.name ?? '';
   selectionStatus.textContent = hasImage ? `Đã chọn ${selection.file.name}.` : 'Đã xóa ảnh.';
-  showView('empty');
+  if (sourceMode === 'upload') resetResult();
 }
 
 async function validateImage(file) {
@@ -144,7 +155,7 @@ async function validateImage(file) {
 }
 
 async function selectImage(getFile) {
-  if (selecting || predicting) return;
+  if (sourceMode !== 'upload' || selecting || predicting) return;
   selecting = true;
   syncControls();
   showUploadError();
@@ -179,15 +190,30 @@ function showWorking(phase) {
   byId('working-title').textContent = phase === 'loading' ? 'Đang tải mô hình…' : 'Đang phân tích ảnh…';
   byId('working-text').textContent = phase === 'loading' ? 'Lần đầu có thể mất một lúc tùy tốc độ kết nối.' : '';
   showView('working');
+  if (sourceMode === 'camera' && phase === 'loading') announceCamera('Đang tải mô hình.');
 }
 
 function showModelError(stage) {
   const loadFailure = stage === 'loading' || stage === 'timeout';
-  byId('error-title').textContent = loadFailure ? 'Không tải được mô hình' : 'Chưa phân tích được ảnh';
-  byId('error-text').textContent = loadFailure
-    ? 'Kiểm tra kết nối, rồi nhấn Nhận diện ảnh để thử lại.'
-    : 'Hãy nhận diện lại hoặc thử một ảnh lá cà chua khác.';
+  const title = loadFailure ? 'Không tải được mô hình' : 'Chưa phân tích được ảnh';
+  let message;
+  if (sourceMode === 'camera') {
+    message = loadFailure
+      ? 'Kiểm tra kết nối, rồi nhấn Bật camera để thử lại.'
+      : 'Hãy bật lại camera và đặt một lá cà chua giữa khung.';
+    announceCamera(`${title}. ${message}`);
+  } else {
+    message = loadFailure
+      ? 'Kiểm tra kết nối, rồi nhấn Nhận diện ảnh để thử lại.'
+      : 'Hãy nhận diện lại hoặc thử một ảnh lá cà chua khác.';
+  }
+  byId('error-title').textContent = title;
+  byId('error-text').textContent = message;
   showView('error');
+}
+
+function announceCamera(message) {
+  if (cameraAnnouncement.textContent !== message) cameraAnnouncement.textContent = message;
 }
 
 function showPrediction({ label, probability }) {
@@ -201,46 +227,43 @@ function showPrediction({ label, probability }) {
   byId('confidence-value').textContent = formatConfidence.format(probability);
   byId('confidence-meter').value = probability;
   showView('prediction');
+  if (sourceMode === 'camera') announceCamera(`Dự đoán ${name}.`);
 }
 
-function runModel(file) {
-  worker ??= new Worker(new URL('./inference.worker.js', import.meta.url), { type: 'module' });
-  const activeWorker = worker;
+const liveCamera = mountCamera(cameraPanel, {
+  analyze: (capture, isCurrent) => predictImage(capture, {
+    isCurrent,
+    onProgress(phase) {
+      if (resultViews.prediction.hidden) showWorking(phase);
+    },
+  }),
+  onReset: resetResult,
+  onPrediction: showPrediction,
+  onModelError: showModelError,
+});
 
-  return new Promise((resolve, reject) => {
-    let phase = 'loading';
-    const timeout = setTimeout(() => fail(phase === 'loading' ? 'timeout' : phase), 120_000);
-
-    function cleanup() {
-      clearTimeout(timeout);
-      activeWorker.onmessage = null;
-      activeWorker.onerror = null;
-      activeWorker.onmessageerror = null;
-    }
-
-    function fail(stage) {
-      cleanup();
-      activeWorker.terminate();
-      worker = null;
-      reject(new ModelError(stage));
-    }
-
-    activeWorker.onmessage = ({ data }) => {
-      if (data.phase === 'running') {
-        phase = 'running';
-        showWorking(phase);
-      } else if (data.phase === 'done') {
-        cleanup();
-        resolve(data);
-      } else if (data.phase === 'error') {
-        fail(data.stage);
-      }
-    };
-    activeWorker.onerror = () => fail(phase);
-    activeWorker.onmessageerror = () => fail(phase);
-    activeWorker.postMessage({ file, modelDirectory });
-  });
+function setSource(mode) {
+  if (mode === sourceMode) return;
+  sourceMode = mode;
+  sourceRevision++;
+  const usingCamera = mode === 'camera';
+  if (!usingCamera) liveCamera.stop();
+  workspace.dataset.source = mode;
+  uploadSource.setAttribute('aria-pressed', String(!usingCamera));
+  cameraSource.setAttribute('aria-pressed', String(usingCamera));
+  form.hidden = usingCamera;
+  cameraPanel.hidden = !usingCamera;
+  byId('upload-result-hint').hidden = usingCamera;
+  byId('camera-result-hint').hidden = !usingCamera;
+  byId('result-tip').textContent = usingCamera
+    ? 'Mô hình vẫn có thể dự đoán khi khung hình không có lá.'
+    : 'Ảnh rõ nét và lấy một lá làm chủ thể sẽ dễ phân tích hơn.';
+  resultRegion.setAttribute('aria-live', usingCamera ? 'off' : 'polite');
+  resetResult();
 }
+
+uploadSource.addEventListener('click', () => setSource('upload'));
+cameraSource.addEventListener('click', () => setSource('camera'));
 
 for (const button of [choose, change]) button.addEventListener('click', () => input.click());
 input.addEventListener('change', () => {
@@ -291,18 +314,21 @@ zone.addEventListener('drop', (event) => {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!selection || selecting || predicting) return;
+  if (sourceMode !== 'upload' || !selection || selecting || predicting) return;
+  const { file } = selection;
+  const revision = sourceRevision;
+  const isCurrent = () => sourceMode === 'upload' && revision === sourceRevision;
   predicting = true;
   syncControls();
   showUploadError();
-  showWorking(worker ? 'running' : 'loading');
   if (window.matchMedia('(max-width: 42rem)').matches) {
     byId('result-heading').scrollIntoView({ block: 'nearest' });
   }
   try {
-    showPrediction(await runModel(selection.file));
+    const result = await predictImage(() => ({ file }), { isCurrent, onProgress: showWorking });
+    if (result && isCurrent()) showPrediction(result);
   } catch (error) {
-    showModelError(error.stage ?? 'loading');
+    if (isCurrent()) showModelError(error.stage ?? 'loading');
   } finally {
     predicting = false;
     syncControls();

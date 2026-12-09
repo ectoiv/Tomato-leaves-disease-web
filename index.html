@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Thử nhận diện bệnh trên lá cà chua từ ảnh bằng mô hình YOLOv8. Ảnh được xử lý ngay trong trình duyệt." />
+    <meta name="description" content="Thử nhận diện bệnh trên lá cà chua từ ảnh hoặc camera trực tiếp bằng mô hình YOLOv8." />
     <meta name="theme-color" content="#f7f9f3" />
     <link rel="icon" type="image/png" href="/src/assets/favicon.png" />
     <title>Lá Lành — Nhận diện bệnh lá cà chua</title>
@@ -31,7 +31,7 @@
         <div class="hero-copy">
           <p class="eyebrow">Dự án thị giác máy tính</p>
           <h1 id="hero-heading">Nhận diện bệnh <em>lá cà chua</em></h1>
-          <p class="hero-description">Chọn một ảnh lá cà chua để xem dự đoán của mô hình, từ lá khỏe đến các bệnh và dấu hiệu sâu hại.</p>
+          <p class="hero-description">Tải ảnh hoặc đưa một lá cà chua vào camera để xem dự đoán, từ lá khỏe đến các dấu hiệu bệnh và sâu hại.</p>
           <a class="button button-primary hero-button" href="#nhan-dien">
             <span data-icon="scan-line"></span> Bắt đầu nhận diện
           </a>
@@ -42,57 +42,90 @@
         </figure>
       </section>
 
-      <section class="workspace" id="nhan-dien" aria-labelledby="workspace-heading">
+      <section class="workspace" id="nhan-dien" data-source="upload" aria-labelledby="workspace-heading">
         <div class="section-heading">
           <h2 id="workspace-heading">Thử nhận diện</h2>
-          <p class="privacy"><span data-icon="lock-keyhole"></span> Ảnh chỉ được xử lý trên thiết bị của bạn</p>
+          <p class="privacy"><span data-icon="lock-keyhole"></span> Ảnh và khung hình camera được xử lý trên thiết bị của bạn</p>
         </div>
 
         <noscript><p class="alert">Hãy bật JavaScript để nhận diện ảnh trong trình duyệt.</p></noscript>
 
         <div class="workspace-grid">
-          <form class="panel upload-panel" id="image-form" novalidate>
-            <h3>Ảnh lá cà chua</h3>
-            <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden />
-            <div class="upload-zone" id="upload-zone">
-              <div class="upload-prompt" id="upload-prompt">
-                <span class="upload-icon" data-icon="image-up"></span>
-                <button class="choose-button" id="choose-image" type="button" aria-describedby="file-hint">Chọn ảnh</button>
-                <p>Kéo thả ảnh vào đây</p>
-                <p class="file-hint" id="file-hint">JPG, PNG hoặc WebP · Tối đa 10 MB</p>
-              </div>
-              <img class="image-preview" id="image-preview" alt="Ảnh lá cà chua đã chọn" hidden />
-            </div>
-
-            <div class="selection" id="selection" hidden>
-              <span class="file-name" id="file-name"></span>
-              <button class="text-button" id="change-image" type="button">Đổi ảnh</button>
-              <button class="icon-button" id="remove-image" type="button" aria-label="Xóa ảnh đã chọn" title="Xóa ảnh">
-                <span data-icon="x"></span>
+          <div class="panel">
+            <div class="source-switch" role="group" aria-label="Nguồn ảnh">
+              <button type="button" id="upload-source" aria-pressed="true" aria-controls="image-form">
+                <span data-icon="image-up"></span> Tải ảnh
+              </button>
+              <button type="button" id="camera-source" aria-pressed="false" aria-controls="camera-panel">
+                <span data-icon="video"></span> Camera trực tiếp
               </button>
             </div>
-            <p class="alert upload-error" id="upload-error" role="alert" hidden></p>
-            <p id="selection-status" class="visually-hidden" aria-live="polite"></p>
 
-            <div class="sample-strip" aria-label="Ảnh mẫu">
-              <span class="samples-label">Thử ảnh mẫu</span>
-              <div class="sample-list">
-                <button class="sample-button" type="button" data-file="healthy.jpg">
-                  <img src="/src/assets/samples/healthy.jpg" alt="" width="32" height="32" /> Lá khỏe
+            <form class="upload-panel" id="image-form" novalidate>
+              <h3>Ảnh lá cà chua</h3>
+              <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden />
+              <div class="upload-zone" id="upload-zone">
+                <div class="upload-prompt" id="upload-prompt">
+                  <span class="upload-icon" data-icon="image-up"></span>
+                  <button class="choose-button" id="choose-image" type="button" aria-describedby="file-hint">Chọn ảnh</button>
+                  <p>Kéo thả ảnh vào đây</p>
+                  <p class="file-hint" id="file-hint">JPG, PNG hoặc WebP · Tối đa 10 MB</p>
+                </div>
+                <img class="image-preview" id="image-preview" alt="Ảnh lá cà chua đã chọn" hidden />
+              </div>
+
+              <div class="selection" id="selection" hidden>
+                <span class="file-name" id="file-name"></span>
+                <button class="text-button" id="change-image" type="button">Đổi ảnh</button>
+                <button class="icon-button" id="remove-image" type="button" aria-label="Xóa ảnh đã chọn" title="Xóa ảnh">
+                  <span data-icon="x"></span>
                 </button>
-                <button class="sample-button" type="button" data-file="early-blight.jpg">
-                  <img src="/src/assets/samples/early-blight.jpg" alt="" width="32" height="32" /> Cháy lá sớm
+              </div>
+              <p class="alert upload-error" id="upload-error" role="alert" hidden></p>
+              <p id="selection-status" class="visually-hidden" aria-live="polite"></p>
+
+              <div class="sample-strip" aria-label="Ảnh mẫu">
+                <span class="samples-label">Thử ảnh mẫu</span>
+                <div class="sample-list">
+                  <button class="sample-button" type="button" data-file="healthy.jpg">
+                    <img src="/src/assets/samples/healthy.jpg" alt="" width="32" height="32" /> Lá khỏe
+                  </button>
+                  <button class="sample-button" type="button" data-file="early-blight.jpg">
+                    <img src="/src/assets/samples/early-blight.jpg" alt="" width="32" height="32" /> Cháy lá sớm
+                  </button>
+                  <button class="sample-button" type="button" data-file="leaf-curl.jpg">
+                    <img src="/src/assets/samples/leaf-curl.jpg" alt="" width="32" height="32" /> Xoăn vàng lá
+                  </button>
+                </div>
+              </div>
+
+              <button class="button button-primary submit-button" id="predict-button" type="submit" disabled>
+                <span data-icon="scan-line"></span><span id="predict-label">Nhận diện ảnh</span>
+              </button>
+            </form>
+
+            <div class="camera-panel" id="camera-panel" hidden>
+              <div class="camera-viewport">
+                <video id="camera-video" aria-label="Hình ảnh trực tiếp từ camera" autoplay muted playsinline hidden></video>
+                <div class="camera-guide" aria-hidden="true" hidden></div>
+                <div class="camera-placeholder">
+                  <span class="upload-icon" data-icon="video"></span>
+                  <p id="camera-status" role="status">Camera đang tắt</p>
+                  <button class="choose-button" id="camera-resume" type="button" hidden>Phát camera</button>
+                </div>
+              </div>
+              <p class="camera-hint" id="camera-hint">Đặt một lá cà chua vào giữa khung vuông và giữ yên.</p>
+              <p class="alert" id="camera-error" role="alert" hidden></p>
+              <div class="camera-actions">
+                <button class="button button-primary" id="camera-toggle" type="button" aria-describedby="camera-hint">
+                  <span data-icon="video"></span><span id="camera-toggle-label">Bật camera</span>
                 </button>
-                <button class="sample-button" type="button" data-file="leaf-curl.jpg">
-                  <img src="/src/assets/samples/leaf-curl.jpg" alt="" width="32" height="32" /> Xoăn vàng lá
+                <button class="button button-secondary" id="camera-switch" type="button" hidden>
+                  <span data-icon="switch-camera"></span> Đổi camera
                 </button>
               </div>
             </div>
-
-            <button class="button button-primary submit-button" id="predict-button" type="submit" disabled>
-              <span data-icon="scan-line"></span><span id="predict-label">Nhận diện ảnh</span>
-            </button>
-          </form>
+          </div>
 
           <section class="panel result-card" aria-labelledby="result-heading">
             <h3 id="result-heading">Kết quả dự đoán</h3>
@@ -100,7 +133,8 @@
               <div class="result-empty" id="result-empty">
                 <span class="result-icon" data-icon="leaf"></span>
                 <p class="result-message">Chưa có kết quả</p>
-                <p>Chọn ảnh rồi nhấn <strong>Nhận diện ảnh</strong>.</p>
+                <p id="upload-result-hint">Chọn ảnh rồi nhấn <strong>Nhận diện ảnh</strong>.</p>
+                <p id="camera-result-hint" hidden>Kết quả sẽ tự cập nhật khi camera đang nhận diện.</p>
               </div>
               <div class="result-working" id="result-working" hidden>
                 <span class="spinner" aria-hidden="true"></span>
@@ -125,7 +159,8 @@
                 </div>
               </div>
             </div>
-            <p class="result-tip"><span data-icon="info"></span> Ảnh rõ nét và lấy một lá làm chủ thể sẽ dễ phân tích hơn.</p>
+            <p class="visually-hidden" id="camera-announcement" role="status"></p>
+            <p class="result-tip"><span data-icon="info"></span><span id="result-tip">Ảnh rõ nét và lấy một lá làm chủ thể sẽ dễ phân tích hơn.</span></p>
           </section>
         </div>
       </section>

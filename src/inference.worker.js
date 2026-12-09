@@ -27,40 +27,41 @@ function centerOffset(length, cropSize) {
   return offset === lower + 0.5 && lower % 2 === 0 ? lower : Math.round(offset);
 }
 
-async function imageTensor(file, { imageSize: size, mean, std }) {
-  const bitmap = await createImageBitmap(file);
+function imageTensor(bitmap, { imageSize: size, mean, std }) {
   const canvas = new OffscreenCanvas(size, size);
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const area = size * size;
   const pixels = new Float32Array(3 * area);
 
-  try {
-    const scale = size / Math.min(bitmap.width, bitmap.height);
-    const width = Math.max(size, Math.floor(bitmap.width * scale));
-    const height = Math.max(size, Math.floor(bitmap.height * scale));
-    context.imageSmoothingQuality = 'medium';
-    context.drawImage(bitmap, -centerOffset(width, size), -centerOffset(height, size), width, height);
-    const { data } = context.getImageData(0, 0, size, size);
-    for (let channel = 0; channel < 3; channel++) {
-      for (let pixel = 0; pixel < area; pixel++) {
-        pixels[channel * area + pixel] = (data[pixel * 4 + channel] / 255 - mean[channel]) / std[channel];
-      }
+  const scale = size / Math.min(bitmap.width, bitmap.height);
+  const width = Math.max(size, Math.floor(bitmap.width * scale));
+  const height = Math.max(size, Math.floor(bitmap.height * scale));
+  context.imageSmoothingQuality = 'medium';
+  context.drawImage(bitmap, -centerOffset(width, size), -centerOffset(height, size), width, height);
+  const { data } = context.getImageData(0, 0, size, size);
+  for (let channel = 0; channel < 3; channel++) {
+    for (let pixel = 0; pixel < area; pixel++) {
+      pixels[channel * area + pixel] = (data[pixel * 4 + channel] / 255 - mean[channel]) / std[channel];
     }
-  } finally {
-    bitmap.close();
   }
 
   return new ort.Tensor('float32', pixels, [1, 3, size, size]);
 }
 
-self.onmessage = async ({ data: { file, modelDirectory } }) => {
+self.onmessage = async ({ data: { type, file, frame, modelDirectory } }) => {
   let stage = 'loading';
+  let bitmap = frame;
   try {
     model ??= await loadModel(modelDirectory);
+    if (type === 'prepare') {
+      self.postMessage({ phase: 'ready' });
+      return;
+    }
+
     const { metadata, session } = model;
     stage = 'running';
-    self.postMessage({ phase: 'running' });
-    const tensor = await imageTensor(file, metadata);
+    bitmap ??= await createImageBitmap(file);
+    const tensor = imageTensor(bitmap, metadata);
     const outputs = await session.run({ [metadata.inputName]: tensor });
     const output = outputs[metadata.outputName];
     const probabilities = output.data;
@@ -72,5 +73,7 @@ self.onmessage = async ({ data: { file, modelDirectory } }) => {
   } catch (error) {
     console.error('Leaf classification failed:', error);
     self.postMessage({ phase: 'error', stage });
+  } finally {
+    bitmap?.close();
   }
 };
