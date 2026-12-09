@@ -216,18 +216,25 @@ function announceCamera(message) {
   if (cameraAnnouncement.textContent !== message) cameraAnnouncement.textContent = message;
 }
 
-function showPrediction({ label, probability }) {
-  const original = label.replace(/^Tomato___/, '').replaceAll('_', ' ');
-  const [name, english, group] = labels.get(label) ?? [original, '', 'Tình trạng lá'];
-  resultViews.prediction.dataset.health = label === 'Tomato___healthy' ? 'healthy' : 'condition';
+function predictionLabel(label) {
+  return labels.get(label) ?? [label.replace(/^Tomato___/, '').replaceAll('_', ' '), '', 'Tình trạng lá'];
+}
+
+function showPrediction({ predictions: [primary, secondary] }) {
+  const [name, english, group] = predictionLabel(primary.label);
+  const [secondaryName] = predictionLabel(secondary.label);
+  resultViews.prediction.dataset.health = primary.label === 'Tomato___healthy' ? 'healthy' : 'condition';
   byId('prediction-status').textContent = group;
   byId('disease-name').textContent = name;
   byId('disease-original').textContent = english;
   byId('disease-original').hidden = !english;
-  byId('confidence-value').textContent = formatConfidence.format(probability);
-  byId('confidence-meter').value = probability;
+  byId('confidence-value').textContent = formatConfidence.format(primary.probability);
+  byId('confidence-meter').value = primary.probability;
+  byId('secondary-disease-name').textContent = secondaryName;
+  byId('secondary-confidence-value').textContent = formatConfidence.format(secondary.probability);
+  byId('secondary-confidence-meter').value = secondary.probability;
   showView('prediction');
-  if (sourceMode === 'camera') announceCamera(`Dự đoán ${name}.`);
+  if (sourceMode === 'camera') announceCamera(`Dự đoán cao nhất là ${name}. Tiếp theo là ${secondaryName}.`);
 }
 
 const liveCamera = mountCamera(cameraPanel, {

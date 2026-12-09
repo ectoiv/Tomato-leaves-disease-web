@@ -370,6 +370,9 @@ h3 { font-size: 1.1rem; line-height: 1.35; font-weight: 700; letter-spacing: -.0
 .confidence { margin-top: 1.5rem; }
 .confidence-header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .875rem; }
 .confidence-header strong { font-size: 1.15rem; white-space: nowrap; }
+.secondary-prediction { margin-top: 1.25rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.secondary-prediction-rank { margin-bottom: .2rem; color: var(--muted); font-size: .8125rem; }
+.secondary-prediction label { font-weight: 600; overflow-wrap: anywhere; }
 progress {
   display: block;
   width: 100%;

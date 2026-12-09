@@ -7,7 +7,7 @@ Lá Lành là bản demo tiếng Việt phân loại tình trạng lá cà chua 
 - **Tải ảnh.** Chọn hoặc kéo thả một ảnh JPG, PNG hay WebP tối đa 10 MB, rồi nhấn **Nhận diện ảnh**. Bạn cũng có thể thử ba ảnh mẫu.
 - **Camera trực tiếp.** Nhấn **Bật camera**, cấp quyền truy cập và đưa một lá vào giữa khung vuông. Kết quả cập nhật tự động. Nhấn **Đổi camera** khi thiết bị có nhiều camera hoặc **Dừng camera** khi dùng xong. Camera cũng dừng khi bạn chuyển chế độ hoặc rời tab. Để dùng camera, mở website bằng HTTPS hoặc chạy qua `localhost`.
 
-MobileNetV2 v1.2 phân loại 10 nhóm, gồm lá khỏe, các bệnh và dấu hiệu nhện đỏ. Website tải tệp ONNX khoảng 9,25 MB khi nhận diện lần đầu, rồi xử lý ảnh và khung hình camera trên thiết bị. Mô hình có thể dự đoán một trong 10 nhóm ngay cả khi khung hình không chứa lá. Kết quả chỉ có tính tham khảo.
+MobileNetV2 v1.2 phân loại 10 nhóm, gồm lá khỏe, các bệnh và dấu hiệu nhện đỏ. Website hiển thị hai nhóm có điểm dự đoán cao nhất cùng phần trăm của từng nhóm. Website tải tệp ONNX khoảng 9,25 MB khi nhận diện lần đầu, rồi xử lý ảnh và khung hình camera trên thiết bị. Mô hình vẫn có thể đưa ra dự đoán khi khung hình không chứa lá. Kết quả chỉ có tính tham khảo.
 
 ## Chạy trên máy
 

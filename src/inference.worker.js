@@ -69,11 +69,15 @@ self.onmessage = async ({ data: { type, file, frame, modelDirectory } }) => {
     const outputs = await session.run({ [metadata.inputName]: tensor });
     const output = outputs[metadata.outputName];
     const probabilities = output.data;
-    if (probabilities.length !== metadata.labels.length || probabilities.some((value) => !Number.isFinite(value))) {
+    if (probabilities.length < 2 || probabilities.length !== metadata.labels.length
+      || probabilities.some((value) => !Number.isFinite(value) || value < 0 || value > 1)) {
       throw new Error('Invalid classification scores');
     }
-    const index = probabilities.reduce((best, value, i) => value > probabilities[best] ? i : best, 0);
-    self.postMessage({ phase: 'done', label: metadata.labels[index], probability: probabilities[index] });
+    const predictions = metadata.labels
+      .map((label, index) => ({ label, probability: probabilities[index] }))
+      .sort((first, second) => second.probability - first.probability)
+      .slice(0, 2);
+    self.postMessage({ phase: 'done', predictions });
   } catch (error) {
     console.error('Leaf classification failed:', error);
     self.postMessage({ phase: 'error', stage });
