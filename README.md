@@ -7,7 +7,7 @@ Lá Lành là bản demo tiếng Việt phân loại tình trạng lá cà chua 
 - **Tải ảnh.** Chọn hoặc kéo thả một ảnh JPG, PNG hay WebP tối đa 10 MB, rồi nhấn **Nhận diện ảnh**. Bạn cũng có thể thử ba ảnh mẫu.
 - **Camera trực tiếp.** Nhấn **Bật camera**, cấp quyền truy cập và đưa một lá vào giữa khung vuông. Kết quả cập nhật tự động. Nhấn **Đổi camera** khi thiết bị có nhiều camera hoặc **Dừng camera** khi dùng xong. Camera cũng dừng khi bạn chuyển chế độ hoặc rời tab. Để dùng camera, mở website bằng HTTPS hoặc chạy qua `localhost`.
 
-MobileNetV2 v1.2 phân loại 10 nhóm, gồm lá khỏe, các bệnh và dấu hiệu nhện đỏ. Website hiển thị hai nhóm có điểm dự đoán cao nhất cùng phần trăm của từng nhóm. Website tải tệp ONNX khoảng 9,25 MB khi nhận diện lần đầu, rồi xử lý ảnh và khung hình camera trên thiết bị. Mô hình vẫn có thể đưa ra dự đoán khi khung hình không chứa lá. Kết quả chỉ có tính tham khảo.
+Mô hình YOLOv8m trong `best.pt` của dự án gốc phân loại 10 nhóm, gồm lá khỏe, các bệnh và dấu hiệu nhện đỏ. Website tải ONNX khi nhận diện lần đầu và xử lý cả ảnh tải lên lẫn khung hình camera trên thiết bị. Kết quả hiển thị hai nhóm có điểm dự đoán cao nhất cùng phần trăm của từng nhóm. Mô hình có thể đưa ra dự đoán ngay cả khi khung hình không chứa lá. Kết quả chỉ có tính tham khảo.
 
 ## Chạy trên máy
 
@@ -28,8 +28,8 @@ Cập nhật tệp ONNX và `metadata.json` cùng nhau trong [`public/model/`](p
 
 ## Nguồn và giấy phép
 
-- Bản ONNX được xuất từ [MobileNetV2 v1.2 của neghani](https://huggingface.co/neghani/plantvillage-mobilenetv2/tree/60dd1204ed0c429501f51a77f4c82baecba4c6c0) theo [Apache 2.0](public/licenses/mobilenetv2-apache-2.0.txt). Xem [thông tin nguồn và chuyển đổi](public/licenses/mobilenetv2-notice.txt).
-- Mã nguồn website và checkpoint YOLOv8m lưu trữ từ [dự án ban đầu](https://github.com/ectoiv/Tomato-leaves-disease) dùng giấy phép [AGPL-3.0](LICENSE).
+- Mô hình gốc từ dự án [Tomato-leaves-disease](https://github.com/ectoiv/Tomato-leaves-disease). Checkpoint ghi giấy phép [AGPL-3.0](LICENSE). Mã nguồn của bản demo cũng dùng giấy phép này.
+- Bản ONNX dùng trên website có giấy phép [Apache 2.0](public/licenses/mobilenetv2-apache-2.0.txt). Xem [thông tin nguồn và chuyển đổi](public/licenses/mobilenetv2-notice.txt).
 - Các ảnh mẫu gốc từ [PlantVillage](https://huggingface.co/datasets/mohanty/PlantVillage), Sharada P. Mohanty, David P. Hughes và Marcel Salathé, theo [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Xem ảnh gốc [lá khỏe](https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/raw/color/Tomato___healthy/000146ff-92a4-4db6-90ad-8fce2ae4fddd___GH_HL%20Leaf%20259.1.JPG), [cháy lá sớm](https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/raw/color/Tomato___Early_blight/0012b9d2-2130-4a06-a834-b1f3af34f57e___RS_Erly.B%208389.JPG) và [xoăn vàng lá](https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/00139ae8-d881-4edb-925f-46584b0bd68c___YLCV_NREC%202944.JPG).
 - [Ảnh minh họa](src/assets/tomato-leaves.webp) được tạo bằng công cụ ImageGen tích hợp. Logo biểu tượng và các icon lấy từ Lucide. Giấy phép của ONNX Runtime, Lucide, Be Vietnam Pro và Fraunces nằm trong [`public/licenses/`](public/licenses/).
 

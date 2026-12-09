@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Thử nhận diện bệnh trên lá cà chua từ ảnh hoặc camera trực tiếp bằng MobileNetV2 v1.2." />
+    <meta name="description" content="Thử nhận diện bệnh trên lá cà chua từ ảnh hoặc camera trực tiếp. Dự án gốc sử dụng mô hình YOLOv8." />
     <meta name="theme-color" content="#f7f9f3" />
     <link rel="icon" type="image/png" href="/src/assets/favicon.png" />
     <title>Lá Lành — Nhận diện bệnh lá cà chua</title>
@@ -176,7 +176,7 @@
       <section class="about" id="mo-hinh" aria-labelledby="about-heading">
         <div>
           <h2 id="about-heading">Về mô hình</h2>
-          <p>MobileNetV2 v1.2 phân loại lá cà chua thành 10 nhóm đã học. Mô hình chạy trực tiếp trên trình duyệt. Kết quả chỉ có tính tham khảo.</p>
+          <p>Mô hình YOLOv8m của dự án gốc phân loại lá cà chua thành 10 nhóm đã học. Bản demo chạy bằng ONNX Runtime trên trình duyệt. Kết quả chỉ có tính tham khảo.</p>
         </div>
         <details class="classes">
           <summary>10 nhóm mô hình nhận diện <span data-icon="chevron-down"></span></summary>
@@ -189,7 +189,7 @@
       <div class="shell footer-inner">
         <span class="footer-brand"><span data-icon="sprout"></span> Lá Lành</span>
         <div class="footer-links">
-          <a href="https://huggingface.co/neghani/plantvillage-mobilenetv2/tree/60dd1204ed0c429501f51a77f4c82baecba4c6c0">Nguồn MobileNetV2</a>
+          <a href="https://github.com/ectoiv/Tomato-leaves-disease">Dự án mô hình</a>
           <a href="https://huggingface.co/datasets/mohanty/PlantVillage">Ảnh mẫu PlantVillage</a>
         </div>
       </div>
