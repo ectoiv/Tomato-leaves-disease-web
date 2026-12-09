@@ -12,12 +12,16 @@ async function loadModel(directory) {
   const response = await fetch(new URL('metadata.json', directory), { cache: 'no-cache' });
   if (!response.ok) throw new Error(`Could not load model metadata (${response.status})`);
   const metadata = await response.json();
+  const { imageSize, cropSize = imageSize } = metadata;
+  if (!Number.isInteger(imageSize) || !Number.isInteger(cropSize) || cropSize < 1 || cropSize > imageSize) {
+    throw new Error('Invalid model crop dimensions');
+  }
   const modelUrl = new URL(metadata.file, directory).href;
   const session = await ort.InferenceSession.create(modelUrl, { executionProviders: ['wasm'] });
   if (!session.inputNames.includes(metadata.inputName) || !session.outputNames.includes(metadata.outputName)) {
     throw new Error('The model and metadata do not match');
   }
-  return { metadata, session };
+  return { metadata, session, cropRatio: cropSize / imageSize };
 }
 
 function centerOffset(length, cropSize) {
@@ -54,7 +58,7 @@ self.onmessage = async ({ data: { type, file, frame, modelDirectory } }) => {
   try {
     model ??= await loadModel(modelDirectory);
     if (type === 'prepare') {
-      self.postMessage({ phase: 'ready' });
+      self.postMessage({ phase: 'ready', cropRatio: model.cropRatio });
       return;
     }
 

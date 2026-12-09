@@ -1,0 +1,15 @@
+PlantVillage MobileNetV2 v1.2 by neghani (IIIT-H, Group 4)
+Model card: https://huggingface.co/neghani/plantvillage-mobilenetv2
+Source checkpoint: https://huggingface.co/neghani/plantvillage-mobilenetv2/tree/60dd1204ed0c429501f51a77f4c82baecba4c6c0
+License: Apache License 2.0 (mobilenetv2-apache-2.0.txt)
+
+Adapted for Lá Lành from the published v1.2 SafeTensors weights. The ONNX
+export accepts a 256 x 256 RGB tensor, crops the center 224 x 224 pixels,
+selects the ten tomato classes, and applies softmax. The export uses the
+original learned weights.
+
+Training data credited by the model authors:
+- PlantVillage, Sharada P. Mohanty, David P. Hughes and Marcel Salathé
+  https://huggingface.co/datasets/mohanty/PlantVillage
+- Cropped-PlantDoc, Davinder Singh et al. (2020), CC BY 4.0
+  https://github.com/pratikkayal/PlantDoc-Dataset

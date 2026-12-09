@@ -233,6 +233,7 @@ function showPrediction({ label, probability }) {
 const liveCamera = mountCamera(cameraPanel, {
   analyze: (capture, isCurrent) => predictImage(capture, {
     isCurrent,
+    onModelReady: (cropRatio) => liveCamera.setCropRatio(cropRatio),
     onProgress(phase) {
       if (resultViews.prediction.hidden) showWorking(phase);
     },

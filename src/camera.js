@@ -35,6 +35,7 @@ export function mountCamera(panel, { analyze, onPrediction, onReset, onModelErro
   const resume = panel.querySelector('#camera-resume');
   const canvas = document.createElement('canvas');
   let activeSession = null;
+  let cropRatio = 1;
 
   function isActive(session) {
     return activeSession === session && !document.hidden;
@@ -65,8 +66,14 @@ export function mountCamera(panel, { analyze, onPrediction, onReset, onModelErro
   function updateGuide() {
     if (guide.hidden || !video.videoWidth || !video.videoHeight) return;
     const scale = Math.min(viewport.clientWidth / video.videoWidth, viewport.clientHeight / video.videoHeight);
-    const side = Math.min(video.videoWidth, video.videoHeight) * scale;
+    const side = Math.min(video.videoWidth, video.videoHeight) * scale * cropRatio;
     guide.style.width = `${side}px`;
+  }
+
+  function setCropRatio(ratio) {
+    if (ratio === cropRatio) return;
+    cropRatio = ratio;
+    updateGuide();
   }
 
   function stop() {
@@ -254,5 +261,5 @@ export function mountCamera(panel, { analyze, onPrediction, onReset, onModelErro
     if (document.hidden) stop();
   });
 
-  return { stop };
+  return { stop, setCropRatio };
 }

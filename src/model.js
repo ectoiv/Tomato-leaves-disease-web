@@ -1,7 +1,7 @@
 const modelDirectory = new URL('model/', document.baseURI).href;
 
 let worker;
-let ready = false;
+let preparedModel;
 let activePrediction;
 
 class ModelError extends Error {
@@ -36,7 +36,7 @@ function sendToWorker(message) {
       cleanup();
       activeWorker.terminate();
       worker = null;
-      ready = false;
+      preparedModel = null;
       reject(new ModelError(failedStage));
     }
 
@@ -60,9 +60,9 @@ function sendToWorker(message) {
   });
 }
 
-export async function predictImage(getSource, { isCurrent, onProgress }) {
+export async function predictImage(getSource, { isCurrent, onProgress, onModelReady }) {
   if (!isCurrent()) return null;
-  onProgress(ready ? 'running' : 'loading');
+  onProgress(preparedModel ? 'running' : 'loading');
 
   // A mode switch can leave one request finishing in the shared worker.
   while (activePrediction) {
@@ -71,12 +71,12 @@ export async function predictImage(getSource, { isCurrent, onProgress }) {
   }
 
   const prediction = (async () => {
-    if (!ready) {
+    if (!preparedModel) {
       onProgress('loading');
-      await sendToWorker({ type: 'prepare' });
-      ready = true;
+      preparedModel = await sendToWorker({ type: 'prepare' });
     }
     if (!isCurrent()) return null;
+    onModelReady?.(preparedModel.cropRatio);
 
     // Capture live video only after the model and the worker are ready.
     const source = await getSource();

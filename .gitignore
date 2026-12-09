@@ -3,5 +3,4 @@ dist/
 .venv/
 .tooling/
 __pycache__/
-public/model/
 *.local

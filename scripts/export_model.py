@@ -85,7 +85,7 @@ def verify_export(model, onnx_path, metadata, samples):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "best.pt")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "public" / "model")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / ".tooling" / "yolov8-export")
     parser.add_argument("--samples", type=Path, default=ROOT / "src" / "assets" / "samples")
     args = parser.parse_args()
 

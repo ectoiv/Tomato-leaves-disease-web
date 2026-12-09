@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.jpg binary
+*.onnx binary
 *.png binary
 *.pt binary
 *.webp binary
